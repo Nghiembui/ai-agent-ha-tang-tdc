@@ -1,0 +1,21 @@
+# Bí mật / cấu hình máy
+.env
+.env.*
+*.key
+*.pem
+credentials*.json
+.claude/settings.local.json
+
+# Repo công khai: không đẩy dữ liệu dự án thật (bản vẽ, số liệu đo, hồ sơ xuất)
+inputs/**
+!inputs/**/
+!inputs/**/.gitkeep
+outputs/**
+!outputs/.gitkeep
+
+# Hệ điều hành / build
+.DS_Store
+Thumbs.db
+node_modules/
+__pycache__/
+*.zip
