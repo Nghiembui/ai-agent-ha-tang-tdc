@@ -31,6 +31,11 @@ Tuyệt đối không tự điền khi chưa có dữ liệu đầu vào cho cá
 Mỗi con số đưa ra phải ghi rõ **nguồn** (file, trang/sheet, dòng). Không có nguồn = không được dùng.
 Không "làm tròn cho đẹp", không nội suy giữa các cọc, không lấy giá trị "thông thường theo tiêu chuẩn" để thay cho số liệu thiết kế.
 
+### 3.1b. Đúng dự án, đúng nguồn
+- Dự án hiện tại: **KCN Cây Trường, Bàu Bàng**.
+- **Không dùng** bản vẽ, số liệu của KCN VSIP III (bộ shopdrawing giai đoạn 2.4 trên Google Drive). Anh Nghiêm không còn làm ở dự án đó.
+- Gặp bản vẽ không ghi rõ thuộc KCN Cây Trường thì hỏi lại trước khi dùng.
+
 ### 3.2. Chỉ dùng biểu mẫu gốc của TDC
 - Chỉ dùng biểu mẫu trong `assets/mau-ho-so/`. Giữ nguyên bố cục, tiêu đề, thứ tự mục, ô ký.
 - **Không tự chế form mới**, không thêm/bớt mục khi chưa được duyệt.

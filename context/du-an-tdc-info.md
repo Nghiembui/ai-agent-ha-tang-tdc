@@ -6,7 +6,7 @@
 | Mục | Nội dung |
 |---|---|
 | Tên dự án / gói thầu | [CẦN BỔ SUNG] |
-| Địa điểm | [CẦN BỔ SUNG] |
+| Địa điểm | KCN Cây Trường, Bàu Bàng (anh Nghiêm xác nhận 2026-12-30) |
 | Chủ đầu tư | [CẦN BỔ SUNG] |
 | Tư vấn giám sát | [CẦN BỔ SUNG] |
 | Tư vấn thiết kế | [CẦN BỔ SUNG] |
@@ -47,3 +47,4 @@ Xem `assets/mau-ho-so/README.md`. Hiện tại: **chưa có biểu mẫu nào.**
 | Ngày | Nội dung | Người cập nhật |
 |---|---|---|
 | 2026-12-07 | Tạo khung | Agent |
+| 2026-12-30 | Ghi địa điểm: KCN Cây Trường, Bàu Bàng. Loại bỏ bộ bản vẽ VSIP III giai đoạn 2.4 trên Drive — không thuộc dự án này | Agent |
