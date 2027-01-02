@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giờ ca xe cơ giới – BM03/QD-XD-01</title>
+<style>
+  :root { --bd:#c8ccd2; --mu:#5b6470; --ac:#1f5fa8; --ok:#1d7a3a; --er:#b3261e; --bg:#f5f6f8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:#1b1f24; background:var(--bg); }
+  header { background:#fff; border-bottom:1px solid var(--bd); padding:10px 14px; }
+  header h1 { font-size:16px; margin:0; }
+  header small { color:var(--mu); }
+  nav { display:flex; gap:6px; margin-top:8px; }
+  nav button { flex:1; }
+  main { max-width:900px; margin:0 auto; padding:12px; }
+  section { background:#fff; border:1px solid var(--bd); border-radius:8px; padding:12px; margin-bottom:12px; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  label { display:block; font-size:13px; color:var(--mu); margin-bottom:2px; }
+  input, select, textarea { width:100%; font:inherit; padding:7px 8px; border:1px solid var(--bd); border-radius:6px; background:#fff; }
+  textarea { resize:vertical; min-height:42px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+  button { font:inherit; padding:8px 12px; border:1px solid var(--bd); border-radius:6px; background:#fff; cursor:pointer; }
+  button.pri { background:var(--ac); border-color:var(--ac); color:#fff; }
+  button.act { background:#e8f0fa; border-color:var(--ac); color:var(--ac); font-weight:600; }
+  button.del { color:var(--er); }
+  .row { border:1px solid var(--bd); border-radius:8px; padding:10px; margin-bottom:10px; }
+  .row-h { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-weight:600; }
+  .ca { display:grid; grid-template-columns:48px minmax(0,1fr) minmax(0,1fr) 46px; gap:6px; align-items:end; margin-top:6px; }
+  .ca input { padding:7px 4px; min-width:0; }
+  .ca .n { font-size:13px; padding-bottom:8px; }
+  .ca .h { text-align:right; padding-bottom:8px; font-variant-numeric:tabular-nums; }
+  .tot { margin-top:8px; text-align:right; font-weight:600; }
+  .warn { color:var(--er); font-size:13px; margin-top:4px; }
+  .big { font-size:18px; font-weight:700; color:var(--ok); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { border:1px solid var(--bd); padding:5px 6px; vertical-align:top; }
+  th { background:#eef1f4; font-weight:600; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .scroll { overflow-x:auto; }
+  .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .muted { color:var(--mu); font-size:13px; }
+  .hidden { display:none; }
+  .form-title { text-align:center; font-weight:700; margin:4px 0; }
+  .form-sub { text-align:center; font-style:italic; margin-bottom:8px; }
+  .kv { margin:3px 0; }
+  .sign { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; text-align:center; margin-top:14px; font-size:13px; }
+  .sign b { display:block; margin-top:2px; }
+  @media print {
+    header, nav, .noprint { display:none !important; }
+    body { background:#fff; }
+    main { padding:0; max-width:none; }
+    section { border:0; padding:0; }
+  }
+</style>
+</head>
+<body>
+<header class="noprint">
+  <h1>Giờ ca xe cơ giới</h1>
+  <small>Theo biểu mẫu TDC BM03/QD-XD-01: Biên bản xác nhận giờ, khối lượng xe cơ giới (xe cuốc, xe ban, xe lu, xe ủi)</small>
+  <nav>
+    <button id="tab-nhap" class="act" onclick="showTab('nhap')">Nhập biên bản</button>
+    <button id="tab-ds" onclick="showTab('ds')">Đã lưu</button>
+    <button id="tab-tk" onclick="showTab('tk')">Tổng hợp</button>
+  </nav>
+</header>
+
+<main>
+<!-- ===== NHẬP ===== -->
+<div id="v-nhap">
+  <section>
+    <h2>Thông tin biên bản</h2>
+    <div class="grid">
+      <div><label>Ngày (giám sát xác nhận)</label><input type="date" id="f-ngay"></div>
+      <div><label>Loại xe</label>
+        <div style="display:flex;gap:6px"><select id="f-loaiXe" onchange="chonXe()"></select>
+        <button type="button" class="pri" onclick="themXe()" style="white-space:nowrap">+ Thêm xe</button></div></div>
+      <div><label>Ký hiệu</label><input id="f-kyHieu"></div>
+      <div><label>Tài xế</label><input id="f-taiXe"></div>
+      <div><label>Hợp đồng số</label><input id="f-hopDong"></div>
+      <div><label>Ngày giao khoán</label><input type="date" id="f-ngayGiaoKhoan"></div>
+      <div><label>Ngày hoàn thành</label><input type="date" id="f-ngayHoanThanh"></div>
+    </div>
+    <div class="grid" style="margin-top:10px">
+      <div><label>Công trình</label><input id="f-congTrinh"></div>
+      <div><label>Hạng mục</label><input id="f-hangMuc"></div>
+    </div>
+    
+  </section>
+
+  <section>
+    <h2>Công việc</h2>
+    <div id="rows"></div>
+    <button onclick="addRow()">+ Thêm công tác</button>
+    <div class="tot">Tổng giờ biên bản: <span class="big" id="grand">0h00</span> <span class="muted" id="grand-dec"></span></div>
+    <div class="btns">
+      <button class="pri" onclick="save()">Lưu biên bản</button>
+      <button onclick="preview()">Xem bản in</button>
+      <button onclick="resetForm()">Biên bản mới</button>
+    </div>
+    <div id="msg" class="muted" style="margin-top:6px"></div>
+  </section>
+
+  <section id="pv" class="hidden">
+    <div class="noprint muted" style="margin-bottom:8px">Bản in theo bố cục BM03/QD-XD-01 (không kèm logo, khung mã số để trên mẫu giấy gốc). <button onclick="window.print()">In</button></div>
+    <div id="pv-body"></div>
+  </section>
+</div>
+
+<!-- ===== ĐÃ LƯU ===== -->
+<div id="v-ds" class="hidden">
+  <section>
+    <h2>Danh mục xe cơ giới</h2>
+    <div class="scroll"><table id="t-dmxe"></table></div>
+    <div class="btns"><button class="pri" onclick="themXe()">+ Thêm xe</button></div>
+  </section>
+  <section>
+    <h2>Biên bản đã lưu</h2>
+    <div class="scroll"><table id="t-ds"></table></div>
+    <div class="btns">
+      <button onclick="exportJSON()">Sao lưu (JSON)</button>
+      <label class="muted" style="display:inline-flex;align-items:center;gap:6px;margin:0">
+        <span>Khôi phục:</span><input type="file" accept=".json" onchange="importJSON(this)" style="width:auto">
+      </label>
+    </div>
+  </section>
+</div>
+
+<!-- ===== TỔNG HỢP ===== -->
+<div id="v-tk" class="hidden">
+  <section>
+    <h2>Tổng hợp giờ ca xe</h2>
+    <div class="grid">
+      <div><label>Từ ngày</label><input type="date" id="tk-tu" onchange="renderTK()"></div>
+      <div><label>Đến ngày</label><input type="date" id="tk-den" onchange="renderTK()"></div>
+      <div><label>Loại xe</label><select id="tk-xe" onchange="renderTK()"></select></div>
+    </div>
+    <h2 style="margin-top:14px">Theo xe</h2>
+    <div class="scroll"><table id="t-xe"></table></div>
+    <h2 style="margin-top:14px">Chi tiết từng ngày</h2>
+    <div class="scroll"><table id="t-ct"></table></div>
+    <div class="btns"><button class="pri" onclick="exportXLSX()">Xuất file Excel (.xlsx)</button></div>
+  </section>
+</div>
+</main>
+
+<script>
+const KEY = 'tdc-co-gioi-v1';
+// Chữ in sẵn trên biểu mẫu BM03/QD-XD-01 đang dùng tại công trình
+const MAC_DINH = {
+  congTrinh: 'Khu công nghiệp Cây Trường',
+  hangMuc: 'Thi công đường giao thông, hệ thống thoát nước mưa và thoát nước thải.'
+};
+const CA = ['Sáng', 'Chiều', 'Tối'];
+let db = load();
+const KEY_XE = 'tdc-co-gioi-xe-v1';
+let dmXe = (() => { try { return JSON.parse(localStorage.getItem(KEY_XE)) || []; } catch { return []; } })();
+function luuXe() { localStorage.setItem(KEY_XE, JSON.stringify(dmXe)); }
+// Xe đã có trong biên bản cũ mà chưa có trong danh mục thì tự thêm vào
+function dongBoXe() { db.forEach(b => { if (b.loaiXe && !dmXe.some(x => x.ten === b.loaiXe)) dmXe.push({ ten: b.loaiXe, kyHieu: b.kyHieu || '', taiXe: b.taiXe || '' }); }); luuXe(); }
+function renderChonXe(chon) {
+  const cur = chon ?? $('f-loaiXe').value;
+  $('f-loaiXe').innerHTML = `<option value="">— Chọn xe —</option>` + dmXe.map(x => `<option${x.ten === cur ? ' selected' : ''}>${esc(x.ten)}</option>`).join('');
+}
+function chonXe() {
+  const x = dmXe.find(v => v.ten === $('f-loaiXe').value); if (!x) return;
+  if (!$('f-kyHieu').value) $('f-kyHieu').value = x.kyHieu || '';
+  if (!$('f-taiXe').value) $('f-taiXe').value = x.taiXe || '';
+}
+function themXe() {
+  const ten = (prompt('Tên / loại xe (VD: Xe cuốc 05 (Samsung), Xe ủi D31, Lu rung):') || '').trim(); if (!ten) return;
+  if (dmXe.some(x => x.ten.toLowerCase() === ten.toLowerCase())) { alert('Xe này đã có trong danh mục.'); }
+  else { dmXe.push({ ten, kyHieu: (prompt('Ký hiệu (bỏ trống nếu chưa có):') || '').trim(), taiXe: (prompt('Tài xế (bỏ trống nếu chưa có):') || '').trim() }); luuXe(); }
+  renderChonXe(ten); chonXe(); renderDmXe(); refreshXe();
+}
+function suaXe(i) {
+  const x = dmXe[i];
+  const kh = prompt('Ký hiệu của ' + x.ten + ':', x.kyHieu || ''); if (kh === null) return;
+  const tx = prompt('Tài xế của ' + x.ten + ':', x.taiXe || ''); if (tx === null) return;
+  x.kyHieu = kh.trim(); x.taiXe = tx.trim(); luuXe(); renderDmXe();
+}
+function xoaXe(i) { if (!confirm('Xoá "' + dmXe[i].ten + '" khỏi danh mục? (Biên bản đã lưu không bị xoá)')) return; dmXe.splice(i, 1); luuXe(); renderDmXe(); renderChonXe(); }
+function renderDmXe() {
+  $('t-dmxe').innerHTML = `<tr><th>Xe</th><th>Ký hiệu</th><th>Tài xế</th><th></th></tr>` + (dmXe.length
+    ? dmXe.map((x, i) => `<tr><td>${esc(x.ten)}</td><td>${esc(x.kyHieu)}</td><td>${esc(x.taiXe)}</td><td style="white-space:nowrap"><button onclick="suaXe(${i})">Sửa</button> <button class="del" onclick="xoaXe(${i})">Xoá</button></td></tr>`).join('')
+    : `<tr><td colspan="4" class="muted">Chưa có xe. Bấm "+ Thêm xe".</td></tr>`);
+}
+let editId = null;
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
+function persist() { localStorage.setItem(KEY, JSON.stringify(db)); }
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---- Tính giờ ----
+function toMin(t) { if (!t) return null; const [h, m] = t.split(':').map(Number); return h * 60 + m; }
+// Trả về {phut, loi}. Không tự giả định ca qua đêm: giờ kết thúc phải sau giờ bắt đầu.
+function tinhCa(c) {
+  const a = toMin(c.tu), b = toMin(c.den);
+  if (a == null && b == null) return { phut: 0, loi: '' };
+  if (a == null || b == null) return { phut: 0, loi: 'thiếu giờ ' + (a == null ? 'bắt đầu' : 'kết thúc') };
+  if (b <= a) return { phut: 0, loi: 'giờ kết thúc phải sau giờ bắt đầu' };
+  return { phut: b - a, loi: '' };
+}
+function fmtH(phut) { const h = Math.floor(phut / 60), m = phut % 60; return h + 'h' + String(m).padStart(2, '0'); }
+function fmtGio(t) { if (!t) return ''; const [h, m] = t.split(':'); return Number(h) + 'h' + m; }
+function dec(phut) { return (Math.round(phut / 60 * 100) / 100).toLocaleString('vi-VN'); }
+function fmtNgay(d) { if (!d) return ''; const [y, m, dd] = d.split('-'); return `${dd}/${m}/${y}`; }
+function tongRow(r) { let p = 0, loi = []; r.ca.forEach(c => { const k = tinhCa(c); p += k.phut; if (k.loi) loi.push(c.ten + ': ' + k.loi); }); return { phut: p, loi }; }
+function tongBB(bb) { return bb.rows.reduce((s, r) => s + tongRow(r).phut, 0); }
+
+// ---- Form ----
+const FIELDS = ['ngay','loaiXe','kyHieu','taiXe','hopDong','ngayGiaoKhoan','ngayHoanThanh','congTrinh','hangMuc'];
+function newRow() { return { ten: '', dvt: 'Giờ', ca: CA.map(ten => ({ ten, tu: '', den: '' })), ghiChu: '' }; }
+let rows = [];
+
+function resetForm() {
+  editId = null;
+  const giuNgay = $('f-ngay').value;
+  FIELDS.filter(f => f !== 'loaiXe').forEach(f => $('f-' + f).value = '');
+  renderChonXe('');
+  $('f-ngay').value = giuNgay || new Date().toISOString().slice(0, 10);
+  $('f-congTrinh').value = MAC_DINH.congTrinh;
+  $('f-hangMuc').value = MAC_DINH.hangMuc;
+  rows = [newRow()];
+  renderRows(); $('pv').classList.add('hidden'); $('msg').textContent = '';
+}
+
+function renderRows() {
+  $('rows').innerHTML = rows.map((r, i) => {
+    const t = tongRow(r);
+    return `<div class="row">
+      <div class="row-h"><span>STT ${i + 1}</span>${rows.length > 1 ? `<button class="del" onclick="delRow(${i})">Xoá</button>` : ''}</div>
+      <div class="grid">
+        <div><label>Tên công tác</label><textarea oninput="setR(${i},'ten',this.value)" placeholder="VD: Dọn đất hạ cao độ nền đường ...">${esc(r.ten)}</textarea></div>
+        <div style="max-width:120px"><label>ĐVT</label><input value="${esc(r.dvt)}" oninput="setR(${i},'dvt',this.value)"></div>
+      </div>
+      ${r.ca.map((c, j) => {
+        const k = tinhCa(c);
+        return `<div class="ca">
+          <div class="n">${c.ten}${c.ten === 'Tối' ? '<br><span class="muted">(nếu có)</span>' : ''}</div>
+          <div><label>Từ</label><input type="time" value="${c.tu}" onchange="setC(${i},${j},'tu',this.value)"></div>
+          <div><label>Đến</label><input type="time" value="${c.den}" onchange="setC(${i},${j},'den',this.value)"></div>
+          <div class="h">${k.phut ? fmtH(k.phut) : '–'}</div>
+        </div>${k.loi ? `<div class="warn">[CẦN KIỂM TRA LẠI: ${c.ten} – ${k.loi}]</div>` : ''}`;
+      }).join('')}
+      <div style="margin-top:8px"><label>Ghi chú</label><input value="${esc(r.ghiChu)}" oninput="setR(${i},'ghiChu',this.value)"></div>
+      <div class="tot">Tổng khối lượng: T = ${fmtH(t.phut)} <span class="muted">(${dec(t.phut)} giờ)</span></div>
+    </div>`;
+  }).join('');
+  const g = rows.reduce((s, r) => s + tongRow(r).phut, 0);
+  $('grand').textContent = fmtH(g); $('grand-dec').textContent = `(${dec(g)} giờ)`;
+}
+function setR(i, k, v) { rows[i][k] = v; }
+function setC(i, j, k, v) { rows[i].ca[j][k] = v; renderRows(); }
+function addRow() { rows.push(newRow()); renderRows(); }
+function delRow(i) { rows.splice(i, 1); renderRows(); }
+
+function readForm() {
+  const bb = { id: editId || Date.now().toString(36), rows: JSON.parse(JSON.stringify(rows)) };
+  FIELDS.forEach(f => bb[f] = $('f-' + f).value.trim());
+  return bb;
+}
+function kiemTra(bb) {
+  const loi = [];
+  if (!bb.ngay) loi.push('chưa có ngày');
+  if (!bb.loaiXe) loi.push('chưa chọn xe');
+  bb.rows.forEach((r, i) => {
+    const t = tongRow(r);
+    if (!r.ten.trim()) loi.push(`STT ${i + 1}: chưa có tên công tác`);
+    if (!t.phut && !t.loi.length) loi.push(`STT ${i + 1}: chưa nhập giờ`);
+    t.loi.forEach(e => loi.push(`STT ${i + 1} ${e}`));
+  });
+  return loi;
+}
+function save() {
+  const bb = readForm(), loi = kiemTra(bb);
+  if (loi.length) { $('msg').innerHTML = `<span class="warn">[CẦN BỔ SUNG / KIỂM TRA LẠI: ${esc(loi.join('; '))}]</span>`; return; }
+  const k = db.findIndex(x => x.id === bb.id);
+  if (k >= 0) db[k] = bb; else db.push(bb);
+  persist(); editId = bb.id; refreshXe();
+  $('msg').innerHTML = `<span style="color:var(--ok)">Đã lưu: ${esc(bb.loaiXe)} – ${fmtNgay(bb.ngay)} – T = ${fmtH(tongBB(bb))}</span>`;
+}
+
+// Cột (4) viết đúng kiểu trên biên bản: "- Sáng: 8h00 → 11h30"
+function dienGiai(r) { return r.ca.filter(c => c.tu || c.den).map(c => `- ${c.ten}: ${fmtGio(c.tu)} → ${fmtGio(c.den)}`).join('<br>'); }
+function preview(bb) {
+  bb = bb || readForm();
+  const kv = (k, v) => `<div class="kv">${k}: <b>${esc(v)}</b></div>`;
+  $('pv-body').innerHTML = `
+    <div class="form-title">BIÊN BẢN XÁC NHẬN GIỜ, KHỐI LƯỢNG XE CƠ GIỚI</div>
+    <div class="form-sub">(XE CUỐC, XE BAN, XE LU, XE ỦI)</div>
+    <div class="muted" style="text-align:right">Mã số BM03/QD-XD-01</div>
+    <div class="grid"><div>${kv('Ngày giao khoán', fmtNgay(bb.ngayGiaoKhoan))}</div><div>${kv('Ngày hoàn thành', fmtNgay(bb.ngayHoanThanh))}</div></div>
+    ${kv('Hợp đồng số', bb.hopDong)}${kv('Công trình', bb.congTrinh)}${kv('Hạng mục', bb.hangMuc)}
+    <div class="grid"><div>${kv('Loại xe', bb.loaiXe)}</div><div>${kv('Ký hiệu', bb.kyHieu)}</div></div>
+    ${kv('Tài xế', bb.taiXe)}<div class="kv">Công việc:</div>
+    <div class="scroll"><table>
+      <tr><th>STT</th><th>Tên công tác</th><th>ĐVT</th><th>Diễn giải ca máy, khối lượng thực hiện</th><th>Tổng khối lượng</th><th>Ghi chú</th></tr>
+      <tr><th>(1)</th><th>(2)</th><th>(3)</th><th>(4)</th><th>(5)</th><th>(6)</th></tr>
+      ${bb.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.ten)}</td><td>${esc(r.dvt)}</td><td>${dienGiai(r)}</td><td class="num">T = ${fmtH(tongRow(r).phut)}</td><td>${esc(r.ghiChu)}</td></tr>`).join('')}
+    </table></div>
+    <div class="sign">
+      <div>Ngày ............<b>Chỉ huy trưởng</b></div>
+      <div>Ngày ${fmtNgay(bb.ngay) || '............'}<b>Giám sát thi công</b></div>
+      <div>Ngày ............<b>Đội trưởng xe cơ giới</b></div>
+      <div>Ngày ............<b>Tài xế</b></div>
+    </div>`;
+  $('pv').classList.remove('hidden'); $('pv').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ---- Danh sách ----
+function renderDS() {
+  const ds = [...db].sort((a, b) => b.ngay.localeCompare(a.ngay));
+  $('t-ds').innerHTML = `<tr><th>Ngày</th><th>Loại xe</th><th>Công tác</th><th class="num">Tổng</th><th></th></tr>` +
+    (ds.length ? ds.map(b => `<tr><td>${fmtNgay(b.ngay)}</td><td>${esc(b.loaiXe)}</td><td>${esc(b.rows.map(r => r.ten).join('; '))}</td>
+      <td class="num">${fmtH(tongBB(b))}</td>
+      <td style="white-space:nowrap"><button onclick="edit('${b.id}')">Sửa</button> <button onclick="showTab('nhap');preview(db.find(x=>x.id==='${b.id}'))">In</button> <button class="del" onclick="xoa('${b.id}')">Xoá</button></td></tr>`).join('')
+      : `<tr><td colspan="5" class="muted">Chưa có biên bản nào.</td></tr>`);
+}
+function edit(id) {
+  const b = db.find(x => x.id === id); if (!b) return;
+  editId = id; renderChonXe(b.loaiXe); FIELDS.forEach(f => $('f-' + f).value = b[f] || '');
+  rows = JSON.parse(JSON.stringify(b.rows)); showTab('nhap'); renderRows(); $('pv').classList.add('hidden');
+  $('msg').textContent = 'Đang sửa biên bản đã lưu.';
+}
+function xoa(id) { if (!confirm('Xoá biên bản này?')) return; db = db.filter(x => x.id !== id); persist(); renderDS(); refreshXe(); }
+
+// ---- Tổng hợp ----
+function refreshXe() {
+  const xe = [...new Set(db.map(b => b.loaiXe).filter(Boolean))].sort();
+  const cur = $('tk-xe').value;
+  $('tk-xe').innerHTML = `<option value="">Tất cả</option>` + xe.map(x => `<option${x === cur ? ' selected' : ''}>${esc(x)}</option>`).join('');
+}
+function locTK() {
+  const tu = $('tk-tu').value, den = $('tk-den').value, xe = $('tk-xe').value;
+  return db.filter(b => (!tu || b.ngay >= tu) && (!den || b.ngay <= den) && (!xe || b.loaiXe === xe))
+           .sort((a, b) => a.ngay.localeCompare(b.ngay) || a.loaiXe.localeCompare(b.loaiXe));
+}
+function phutCa(bb, ten) { return bb.rows.reduce((s, r) => s + r.ca.filter(c => c.ten === ten).reduce((t, c) => t + tinhCa(c).phut, 0), 0); }
+function renderTK() {
+  const ds = locTK(), nhom = {};
+  ds.forEach(b => {
+    const g = nhom[b.loaiXe] ||= { ngay: new Set(), ca: [0, 0, 0] };
+    g.ngay.add(b.ngay); CA.forEach((c, i) => g.ca[i] += phutCa(b, c));
+  });
+  const all = [0, 0, 0];
+  $('t-xe').innerHTML = `<tr><th>Loại xe</th><th class="num">Số ngày</th>${CA.map(c => `<th class="num">${c}</th>`).join('')}<th class="num">Tổng giờ</th><th class="num">Giờ (thập phân)</th></tr>` +
+    Object.entries(nhom).map(([xe, g]) => { g.ca.forEach((p, i) => all[i] += p); const t = g.ca.reduce((a, b) => a + b, 0);
+      return `<tr><td>${esc(xe)}</td><td class="num">${g.ngay.size}</td>${g.ca.map(p => `<td class="num">${fmtH(p)}</td>`).join('')}<td class="num"><b>${fmtH(t)}</b></td><td class="num">${dec(t)}</td></tr>`; }).join('') +
+    (ds.length ? `<tr><th>Cộng</th><th></th>${all.map(p => `<th class="num">${fmtH(p)}</th>`).join('')}<th class="num">${fmtH(all.reduce((a, b) => a + b, 0))}</th><th class="num">${dec(all.reduce((a, b) => a + b, 0))}</th></tr>`
+               : `<tr><td colspan="7" class="muted">Không có biên bản trong khoảng đã chọn.</td></tr>`);
+  $('t-ct').innerHTML = `<tr><th>Ngày</th><th>Loại xe</th><th>Công tác</th><th>Diễn giải</th>${CA.map(c => `<th class="num">${c}</th>`).join('')}<th class="num">Tổng</th></tr>` +
+    ds.map(b => `<tr><td>${fmtNgay(b.ngay)}</td><td>${esc(b.loaiXe)}</td><td>${esc(b.rows.map(r => r.ten).join('; '))}</td><td>${b.rows.map(dienGiai).join('<br>')}</td>${CA.map(c => `<td class="num">${fmtH(phutCa(b, c))}</td>`).join('')}<td class="num"><b>${fmtH(tongBB(b))}</b></td></tr>`).join('');
+}
+function download(name, text, type) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+}
+// ---- Xuất .xlsx (không cần mạng, tự đóng gói file Excel) ----
+const CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xFFFFFFFF; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const u16 = v => [v & 255, v >> 8 & 255], u32 = v => [v & 255, v >> 8 & 255, v >> 16 & 255, v >>> 24 & 255];
+  for (const [name, text] of files) {
+    const n = enc.encode(name), d = enc.encode(text), c = crc32(d);
+    const head = [...u16(20), ...u16(0x800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(n.length), ...u16(0)];
+    parts.push(new Uint8Array([...u32(0x04034b50), ...head]), n, d);
+    cen.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...head, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), n);
+    off += 30 + n.length + d.length;
+  }
+  const size = cen.reduce((s, x) => s + x.length, 0);
+  return new Blob([...parts, ...cen, new Uint8Array([...u32(0x06054b50), 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(size), ...u32(off), 0, 0])],
+    { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function sheetXml(rows, widths) {
+  const x = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+  const body = rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => {
+    if (v === '' || v == null) return '';
+    const ref = col(ci) + (ri + 1), st = ri === 0 ? ' s="1"' : '';
+    return typeof v === 'number' ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  }).join('') + '</row>').join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData></worksheet>`;
+}
+function exportXLSX() {
+  const ds = locTK(), h = p => Math.round(p / 60 * 100) / 100;
+  // Sheet 1: chi tiết theo biên bản BM03/QD-XD-01
+  const ct = [['Ngày', 'Loại xe', 'Ký hiệu', 'Tài xế', 'STT', 'Tên công tác', 'ĐVT', 'Sáng từ', 'Sáng đến', 'Sáng (giờ)', 'Chiều từ', 'Chiều đến', 'Chiều (giờ)', 'Tối từ', 'Tối đến', 'Tối (giờ)', 'Tổng (h:mm)', 'Tổng (giờ)', 'Ghi chú']];
+  ds.forEach(b => b.rows.forEach((r, i) => {
+    const t = tongRow(r).phut;
+    ct.push([fmtNgay(b.ngay), b.loaiXe, b.kyHieu, b.taiXe, i + 1, r.ten, r.dvt,
+      ...r.ca.flatMap(c => { const p = tinhCa(c).phut; return [fmtGio(c.tu), fmtGio(c.den), p ? h(p) : '']; }), fmtH(t), h(t), r.ghiChu]);
+  }));
+  // Sheet 2: tổng hợp theo xe
+  const nhom = {}; ds.forEach(b => { const g = nhom[b.loaiXe] ||= { ngay: new Set(), ca: [0, 0, 0] }; g.ngay.add(b.ngay); CA.forEach((c, i) => g.ca[i] += phutCa(b, c)); });
+  const th = [['Loại xe', 'Số ngày', 'Sáng (giờ)', 'Chiều (giờ)', 'Tối (giờ)', 'Tổng (h:mm)', 'Tổng (giờ)']], all = [0, 0, 0];
+  Object.entries(nhom).forEach(([xe, g]) => { g.ca.forEach((p, i) => all[i] += p); const t = g.ca.reduce((a, b) => a + b, 0); th.push([xe, g.ngay.size, ...g.ca.map(h), fmtH(t), h(t)]); });
+  const tt = all.reduce((a, b) => a + b, 0); th.push(['CỘNG', '', ...all.map(h), fmtH(tt), h(tt)]);
+  const tu = $('tk-tu').value, den = $('tk-den').value;
+  th.push([], ['Khoảng ngày: ' + (tu ? fmtNgay(tu) : 'đầu') + ' – ' + (den ? fmtNgay(den) : 'cuối')]);
+  const files = [
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Chi tiet" sheetId="1" r:id="rId1"/><sheet name="Tong hop theo xe" sheetId="2" r:id="rId2"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>'],
+    ['xl/worksheets/sheet1.xml', sheetXml(ct, [11, 22, 10, 14, 5, 36, 6, 8, 8, 9, 8, 8, 9, 8, 8, 9, 10, 9, 20])],
+    ['xl/worksheets/sheet2.xml', sheetXml(th, [24, 9, 10, 10, 10, 11, 10])]
+  ];
+  const ten = 'gio-xe-co-gioi' + (tu ? '_' + tu.replace(/-/g, '') : '') + (den ? '-' + den.replace(/-/g, '') : '') + '.xlsx';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = ten; a.click();
+}
+function exportJSON() { download('sao-luu-xe-co-gioi.json', JSON.stringify(db, null, 1), 'application/json'); }
+function importJSON(inp) {
+  const f = inp.files[0]; if (!f) return;
+  f.text().then(t => { const d = JSON.parse(t); if (!Array.isArray(d)) throw 0;
+    const ids = new Set(db.map(x => x.id)); d.forEach(x => { if (!ids.has(x.id)) db.push(x); });
+    persist(); refreshXe(); renderDS(); alert('Đã khôi phục ' + d.length + ' biên bản.'); }).catch(() => alert('File không đúng định dạng sao lưu.'));
+}
+
+function showTab(t) {
+  ['nhap', 'ds', 'tk'].forEach(x => { $('v-' + x).classList.toggle('hidden', x !== t); $('tab-' + x).classList.toggle('act', x === t); });
+  if (t === 'ds') { renderDS(); renderDmXe(); } if (t === 'tk') renderTK();
+}
+dongBoXe(); renderChonXe(); refreshXe(); resetForm();
+</script>
+</body>
+</html>
