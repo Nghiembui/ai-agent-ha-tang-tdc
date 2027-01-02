@@ -8,8 +8,9 @@
 <meta name="apple-mobile-web-app-title" content="Giờ xe cơ giới">
 <meta name="theme-color" content="#1f5fa8">
 <title>Giờ ca xe cơ giới – BM03/QD-XD-01</title>
+<meta name="claude:search" content="Ứng dụng nhập và tính giờ ca xe cơ giới (xe cuốc, xe ban, xe lu, xe ủi) theo biên bản xác nhận giờ. Người dùng chọn xe hoặc thêm xe mới, nhập giờ sáng, chiều, tối, app tự cộng tổng giờ, lưu biên bản, tổng hợp theo xe và xuất Excel. Giao diện biểu mẫu trắng, nút xanh, dùng tốt trên điện thoại. Còn gọi là sổ theo dõi ca máy, bảng chấm giờ thiết bị.">
 <style>
-  :root { --bd:#c8ccd2; --mu:#5b6470; --ac:#1f5fa8; --ok:#1d7a3a; --er:#b3261e; --bg:#f5f6f8; }
+  :root { color-scheme:light; --bd:#c8ccd2; --mu:#5b6470; --ac:#1f5fa8; --ok:#1d7a3a; --er:#b3261e; --bg:#f5f6f8; }
   * { box-sizing:border-box; }
   body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:#1b1f24; background:var(--bg); }
   header { background:#fff; border-bottom:1px solid var(--bd); padding:10px 14px; }
@@ -44,12 +45,17 @@
   .scroll { overflow-x:auto; }
   .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   .muted { color:var(--mu); font-size:13px; }
-  .hidden { display:none; }
+  .hidden { display:none !important; }
   .form-title { text-align:center; font-weight:700; margin:4px 0; }
   .form-sub { text-align:center; font-style:italic; margin-bottom:8px; }
   .kv { margin:3px 0; }
   .sign { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; text-align:center; margin-top:14px; font-size:13px; }
   .sign b { display:block; margin-top:2px; }
+  #dlg { position:fixed; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; padding:16px; z-index:20; }
+  #dlg .box { background:#fff; border-radius:10px; padding:16px; width:100%; max-width:420px; }
+  #dlg .box h3 { margin:0 0 10px; font-size:16px; }
+  #dlg .box > div { margin-bottom:10px; }
+  #toast { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); background:#1b1f24; color:#fff; padding:8px 14px; border-radius:8px; font-size:14px; z-index:30; max-width:90vw; }
   @media print {
     header, nav, .noprint { display:none !important; }
     body { background:#fff; }
@@ -69,6 +75,9 @@
   </nav>
 </header>
 
+<div id="dlg" class="hidden"><form class="box" id="dlg-f"><h3 id="dlg-t"></h3><div id="dlg-b"></div>
+  <div class="btns" style="justify-content:flex-end"><button type="button" id="dlg-no">Huỷ</button><button class="pri" id="dlg-ok">Đồng ý</button></div></form></div>
+<div id="toast" class="hidden"></div>
 <main>
 <!-- ===== NHẬP ===== -->
 <div id="v-nhap">
@@ -106,7 +115,7 @@
   </section>
 
   <section id="pv" class="hidden">
-    <div class="noprint muted" style="margin-bottom:8px">Bản in theo bố cục BM03/QD-XD-01 (không kèm logo, khung mã số để trên mẫu giấy gốc). <button onclick="window.print()">In</button></div>
+    <div class="noprint muted" style="margin-bottom:8px">Bản in theo bố cục BM03/QD-XD-01 (không kèm logo, khung mã số để trên mẫu giấy gốc). <button onclick="inBan()">In</button></div>
     <div id="pv-body"></div>
   </section>
 </div>
@@ -120,6 +129,7 @@
   </section>
   <section>
     <h2>Biên bản đã lưu</h2>
+    <div class="muted" id="luutru" style="margin-bottom:8px"></div>
     <div class="scroll"><table id="t-ds"></table></div>
     <div class="btns">
       <button onclick="exportJSON()">Sao lưu (JSON)</button>
@@ -157,11 +167,18 @@ const MAC_DINH = {
 };
 const CA = ['Sáng', 'Chiều', 'Tối'];
 let db = load();
+// Lưu trữ: trong Claude dùng kho riêng của tài khoản (db), ngoài Claude dùng bộ nhớ trình duyệt.
+let cloud = null, uid = null;
 const KEY_XE = 'tdc-co-gioi-xe-v1';
 let dmXe = (() => { try { return JSON.parse(localStorage.getItem(KEY_XE)) || []; } catch { return []; } })();
-function luuXe() { localStorage.setItem(KEY_XE, JSON.stringify(dmXe)); }
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+dmXe.forEach(x => x.id ||= newId());
+function luuXe(x, xoa) {
+  try { localStorage.setItem(KEY_XE, JSON.stringify(dmXe)); } catch {}
+  if (cloud && x) { const d = cloud.doc('data/users/' + uid + '/lists/xe/' + x.id); (xoa ? d.delete() : d.set(x)).catch(e => toast('Chưa lưu được lên Claude: ' + e.message)); }
+}
 // Xe đã có trong biên bản cũ mà chưa có trong danh mục thì tự thêm vào
-function dongBoXe() { db.forEach(b => { if (b.loaiXe && !dmXe.some(x => x.ten === b.loaiXe)) dmXe.push({ ten: b.loaiXe, kyHieu: b.kyHieu || '', taiXe: b.taiXe || '' }); }); luuXe(); }
+function dongBoXe() { db.forEach(b => { if (b.loaiXe && !dmXe.some(x => x.ten === b.loaiXe)) { const x = { id: newId(), ten: b.loaiXe, kyHieu: b.kyHieu || '', taiXe: b.taiXe || '' }; dmXe.push(x); luuXe(x); } }); }
 function renderChonXe(chon) {
   const cur = chon ?? $('f-loaiXe').value;
   $('f-loaiXe').innerHTML = `<option value="">— Chọn xe —</option>` + dmXe.map(x => `<option${x.ten === cur ? ' selected' : ''}>${esc(x.ten)}</option>`).join('');
@@ -171,19 +188,19 @@ function chonXe() {
   if (!$('f-kyHieu').value) $('f-kyHieu').value = x.kyHieu || '';
   if (!$('f-taiXe').value) $('f-taiXe').value = x.taiXe || '';
 }
-function themXe() {
-  const ten = (prompt('Tên / loại xe (VD: Xe cuốc 05 (Samsung), Xe ủi D31, Lu rung):') || '').trim(); if (!ten) return;
-  if (dmXe.some(x => x.ten.toLowerCase() === ten.toLowerCase())) { alert('Xe này đã có trong danh mục.'); }
-  else { dmXe.push({ ten, kyHieu: (prompt('Ký hiệu (bỏ trống nếu chưa có):') || '').trim(), taiXe: (prompt('Tài xế (bỏ trống nếu chưa có):') || '').trim() }); luuXe(); }
-  renderChonXe(ten); chonXe(); renderDmXe(); refreshXe();
+async function themXe() {
+  const r = await hoi('Thêm xe cơ giới', [['ten', 'Tên / loại xe', 'VD: Xe cuốc 05 (Samsung), Xe ủi D31, Lu rung'], ['kyHieu', 'Ký hiệu (nếu có)'], ['taiXe', 'Tài xế (nếu có)']]);
+  if (!r || !r.ten) return;
+  if (dmXe.some(x => x.ten.toLowerCase() === r.ten.toLowerCase())) toast('Xe này đã có trong danh mục.');
+  else { const x = { id: newId(), ...r }; dmXe.push(x); luuXe(x); toast('Đã thêm ' + r.ten); }
+  renderChonXe(r.ten); chonXe(); renderDmXe(); refreshXe();
 }
 function suaXe(i) {
   const x = dmXe[i];
-  const kh = prompt('Ký hiệu của ' + x.ten + ':', x.kyHieu || ''); if (kh === null) return;
-  const tx = prompt('Tài xế của ' + x.ten + ':', x.taiXe || ''); if (tx === null) return;
-  x.kyHieu = kh.trim(); x.taiXe = tx.trim(); luuXe(); renderDmXe();
+  hoi('Sửa ' + x.ten, [['kyHieu', 'Ký hiệu', '', x.kyHieu], ['taiXe', 'Tài xế', '', x.taiXe]]).then(r => {
+    if (!r) return; x.kyHieu = r.kyHieu; x.taiXe = r.taiXe; luuXe(x); renderDmXe(); });
 }
-function xoaXe(i) { if (!confirm('Xoá "' + dmXe[i].ten + '" khỏi danh mục? (Biên bản đã lưu không bị xoá)')) return; dmXe.splice(i, 1); luuXe(); renderDmXe(); renderChonXe(); }
+async function xoaXe(i) { if (!await hoi('Xoá "' + dmXe[i].ten + '" khỏi danh mục? Biên bản đã lưu không bị xoá.')) return; const [x] = dmXe.splice(i, 1); luuXe(x, true); renderDmXe(); renderChonXe(); }
 function renderDmXe() {
   $('t-dmxe').innerHTML = `<tr><th>Xe</th><th>Ký hiệu</th><th>Tài xế</th><th></th></tr>` + (dmXe.length
     ? dmXe.map((x, i) => `<tr><td>${esc(x.ten)}</td><td>${esc(x.kyHieu)}</td><td>${esc(x.taiXe)}</td><td style="white-space:nowrap"><button onclick="suaXe(${i})">Sửa</button> <button class="del" onclick="xoaXe(${i})">Xoá</button></td></tr>`).join('')
@@ -192,7 +209,10 @@ function renderDmXe() {
 let editId = null;
 
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } }
-function persist() { localStorage.setItem(KEY, JSON.stringify(db)); }
+function persist(bb, xoa) {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {}
+  if (cloud && bb) { const d = cloud.doc('data/users/' + uid + '/' + bb.id); (xoa ? d.delete() : d.set(bb)).catch(e => toast('Chưa lưu được lên Claude: ' + e.message)); }
+}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -223,7 +243,7 @@ function resetForm() {
   const giuNgay = $('f-ngay').value;
   FIELDS.filter(f => f !== 'loaiXe').forEach(f => $('f-' + f).value = '');
   renderChonXe('');
-  $('f-ngay').value = giuNgay || new Date().toISOString().slice(0, 10);
+  $('f-ngay').value = giuNgay || homNay();
   $('f-congTrinh').value = MAC_DINH.congTrinh;
   $('f-hangMuc').value = MAC_DINH.hangMuc;
   rows = [newRow()];
@@ -282,7 +302,7 @@ function save() {
   if (loi.length) { $('msg').innerHTML = `<span class="warn">[CẦN BỔ SUNG / KIỂM TRA LẠI: ${esc(loi.join('; '))}]</span>`; return; }
   const k = db.findIndex(x => x.id === bb.id);
   if (k >= 0) db[k] = bb; else db.push(bb);
-  persist(); editId = bb.id; refreshXe();
+  persist(bb); editId = bb.id; refreshXe();
   $('msg').innerHTML = `<span style="color:var(--ok)">Đã lưu: ${esc(bb.loaiXe)} – ${fmtNgay(bb.ngay)} – T = ${fmtH(tongBB(bb))}</span>`;
 }
 
@@ -328,7 +348,7 @@ function edit(id) {
   rows = JSON.parse(JSON.stringify(b.rows)); showTab('nhap'); renderRows(); $('pv').classList.add('hidden');
   $('msg').textContent = 'Đang sửa biên bản đã lưu.';
 }
-function xoa(id) { if (!confirm('Xoá biên bản này?')) return; db = db.filter(x => x.id !== id); persist(); renderDS(); refreshXe(); }
+async function xoa(id) { if (!await hoi('Xoá biên bản này?')) return; const bb = db.find(x => x.id === id); db = db.filter(x => x.id !== id); persist(bb, true); renderDS(); refreshXe(); }
 
 // ---- Tổng hợp ----
 function refreshXe() {
@@ -357,8 +377,13 @@ function renderTK() {
   $('t-ct').innerHTML = `<tr><th>Ngày</th><th>Loại xe</th><th>Công tác</th><th>Diễn giải</th>${CA.map(c => `<th class="num">${c}</th>`).join('')}<th class="num">Tổng</th></tr>` +
     ds.map(b => `<tr><td>${fmtNgay(b.ngay)}</td><td>${esc(b.loaiXe)}</td><td>${esc(b.rows.map(r => r.ten).join('; '))}</td><td>${b.rows.map(dienGiai).join('<br>')}</td>${CA.map(c => `<td class="num">${fmtH(phutCa(b, c))}</td>`).join('')}<td class="num"><b>${fmtH(tongBB(b))}</b></td></tr>`).join('');
 }
+async function taiVe(name, blob) {
+  const d = window.claude ? await claude.use('downloads') : null;
+  if (d) { try { await d.save({ filename: name, data: blob }); toast('Đã xuất ' + name); } catch (e) { toast('Chưa tải được file: ' + (e.message || e)); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+}
 function download(name, text, type) {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  taiVe(name, new Blob([text], { type }));
 }
 // ---- Xuất .xlsx (không cần mạng, tự đóng gói file Excel) ----
 const CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -413,21 +438,54 @@ function exportXLSX() {
     ['xl/worksheets/sheet2.xml', sheetXml(th, [24, 9, 10, 10, 10, 11, 10])]
   ];
   const ten = 'gio-xe-co-gioi' + (tu ? '_' + tu.replace(/-/g, '') : '') + (den ? '-' + den.replace(/-/g, '') : '') + '.xlsx';
-  const a = document.createElement('a'); a.href = URL.createObjectURL(zip(files)); a.download = ten; a.click();
+  taiVe(ten, zip(files));
 }
 function exportJSON() { download('sao-luu-xe-co-gioi.json', JSON.stringify(db, null, 1), 'application/json'); }
 function importJSON(inp) {
   const f = inp.files[0]; if (!f) return;
   f.text().then(t => { const d = JSON.parse(t); if (!Array.isArray(d)) throw 0;
     const ids = new Set(db.map(x => x.id)); d.forEach(x => { if (!ids.has(x.id)) db.push(x); });
-    persist(); refreshXe(); renderDS(); alert('Đã khôi phục ' + d.length + ' biên bản.'); }).catch(() => alert('File không đúng định dạng sao lưu.'));
+    d.forEach(x => { if (!ids.has(x.id)) persist(x); }); persist(); dongBoXe(); renderChonXe(); refreshXe(); renderDS(); toast('Đã khôi phục ' + d.length + ' biên bản.'); }).catch(() => toast('File không đúng định dạng sao lưu.'));
 }
 
 function showTab(t) {
   ['nhap', 'ds', 'tk'].forEach(x => { $('v-' + x).classList.toggle('hidden', x !== t); $('tab-' + x).classList.toggle('act', x === t); });
   if (t === 'ds') { renderDS(); renderDmXe(); } if (t === 'tk') renderTK();
 }
-dongBoXe(); renderChonXe(); refreshXe(); resetForm();
+function homNay() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+let tT; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.remove('hidden'); clearTimeout(tT); tT = setTimeout(() => t.classList.add('hidden'), 2800); }
+// Hộp thoại trong trang (khung xem của Claude không cho prompt/confirm). fields: [[key, nhãn, gợi ý, giá trị]]
+function hoi(tieuDe, fields) {
+  $('dlg-t').textContent = tieuDe;
+  $('dlg-b').innerHTML = (fields || []).map(([k, l, ph, v]) => `<div><label for="dlg-${k}">${esc(l)}</label><input id="dlg-${k}" placeholder="${esc(ph || '')}" value="${esc(v || '')}"></div>`).join('');
+  $('dlg').classList.remove('hidden'); (fields ? $('dlg-' + fields[0][0]) : $('dlg-ok')).focus();
+  return new Promise(res => {
+    const xong = v => { $('dlg').classList.add('hidden'); $('dlg-f').onsubmit = $('dlg-no').onclick = null; res(v); };
+    $('dlg-no').onclick = () => xong(null);
+    $('dlg-f').onsubmit = e => { e.preventDefault(); if (!fields) return xong(true); const r = {}; fields.forEach(([k]) => r[k] = $('dlg-' + k).value.trim()); xong(r); };
+  });
+}
+function inBan() { try { window.print(); } catch {} setTimeout(() => toast('Nếu không thấy hộp in: mở app bằng trình duyệt (link GitHub Pages) để in.'), 600); }
+function hienLuuTru() { $('luutru').textContent = cloud ? 'Dữ liệu đang lưu trong tài khoản Claude của anh (riêng tư, mở lại vẫn còn).' : 'Dữ liệu đang lưu trong trình duyệt của máy này. Nhớ bấm "Sao lưu (JSON)" thường xuyên.'; }
+dongBoXe(); renderChonXe(); refreshXe(); resetForm(); hienLuuTru();
+
+// Khi mở trong Claude: nạp kho dữ liệu riêng của tài khoản
+(async () => {
+  if (!window.claude) return;
+  const [kho, u] = await Promise.all([claude.use('db'), claude.use('user')]);
+  if (!kho || !u) return;
+  try { uid = await u.id(); } catch { return; }
+  cloud = kho; hienLuuTru();
+  const ve = () => { renderChonXe(); refreshXe(); if (!$('v-ds').classList.contains('hidden')) { renderDS(); renderDmXe(); } if (!$('v-tk').classList.contains('hidden')) renderTK(); };
+  cloud.collection('data/users/' + uid).onSnapshot(q => { db = q.docs.map(d => d.data()); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} ve(); }, e => toast('Lỗi tải biên bản: ' + e.message));
+  cloud.collection('data/users/' + uid + '/lists/xe').onSnapshot(q => { if (q.docs.length || !q.metadata?.fromCache) { dmXe = q.docs.map(d => d.data()); ve(); } }, e => toast('Lỗi tải danh mục xe: ' + e.message));
+})();
+// Giữ lại phần đang nhập khi app được cập nhật phiên bản mới
+{
+  const h = window.claude?.hot;
+  h?.snapshot(() => ({ rows, editId, f: Object.fromEntries(FIELDS.map(f => [f, $('f-' + f).value])) }));
+  h?.ready(d => { if (!d?.rows) return; rows = d.rows; editId = d.editId; renderChonXe(d.f.loaiXe); FIELDS.forEach(f => $('f-' + f).value = d.f[f] || ''); renderRows(); });
+}
 </script>
 </body>
 </html>
